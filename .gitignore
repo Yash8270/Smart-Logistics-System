@@ -1,0 +1,57 @@
+# =========================
+# SPRING BOOT / MAVEN
+# =========================
+
+**/target/
+*.class
+*.jar
+*.war
+*.ear
+
+# Logs
+*.log
+logs/
+
+# =========================
+# REACT / VITE
+# =========================
+
+**/node_modules/
+**/dist/
+**/.vite/
+
+# =========================
+# ENV FILES
+# =========================
+
+.env
+.env.*
+
+# =========================
+# IDE
+# =========================
+
+.vscode/
+.idea/
+*.iml
+
+# =========================
+# OS FILES
+# =========================
+
+.DS_Store
+Thumbs.db
+
+# =========================
+# COVERAGE
+# =========================
+
+coverage/
+
+# =========================
+# LOCAL CONFIGS
+# =========================
+
+application-local.properties
+application-secret.properties
+backend/logistics-backend/src/main/resources/application.properties

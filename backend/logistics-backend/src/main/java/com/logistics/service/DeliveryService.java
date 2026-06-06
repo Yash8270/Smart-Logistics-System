@@ -1,0 +1,229 @@
+package com.logistics.service;
+
+import com.logistics.entity.Delivery;
+import com.logistics.entity.Driver;
+import com.logistics.entity.Order;
+import com.logistics.enums.DeliveryStatus;
+import com.logistics.enums.OrderStatus;
+import com.logistics.repository.DeliveryRepository;
+import com.logistics.repository.OrderRepository;
+import com.logistics.route.RouteOptimizer;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import com.logistics.exception.NotFoundException;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+public class DeliveryService {
+
+    @Autowired
+    private DeliveryRepository deliveryRepository;
+
+    @Autowired
+    private OrderRepository orderRepository;
+
+    @Autowired
+    private DriverAssignmentService driverAssignmentService;
+
+    @Autowired
+    private RouteOptimizer routeOptimizer;
+
+    public Delivery createDelivery(
+            UUID orderId
+    ) {
+
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() ->
+                        new NotFoundException(
+                                "Order not found"
+                        ));
+
+        Driver driver =
+                driverAssignmentService.assignDriver();
+
+        Double distance =
+                routeOptimizer.getBestRouteDistance(
+                        order.getWarehouse()
+                                .getLatitude(),
+                        order.getWarehouse()
+                                .getLongitude(),
+
+                        order.getDeliveryLatitude(),
+                        order.getDeliveryLongitude()
+                );
+
+        Integer estimatedMinutes =
+                routeOptimizer.estimateTravelTime(
+                        distance
+                );
+
+        Delivery delivery =
+                new Delivery();
+
+        delivery.setOrder(order);
+
+        delivery.setDriver(driver);
+
+        delivery.setWarehouse(
+                order.getWarehouse()
+        );
+
+        delivery.setStatus(
+                DeliveryStatus.ASSIGNED
+        );
+
+        delivery.setRouteDistanceKm(
+                distance
+        );
+
+        delivery.setEstimatedTimeMinutes(
+                estimatedMinutes
+        );
+
+        return deliveryRepository.save(
+                delivery
+        );
+    }
+
+    public Delivery startDelivery(
+            UUID deliveryId
+    ) {
+
+        Delivery delivery =
+                getDeliveryById(deliveryId);
+
+        delivery.setStatus(
+                DeliveryStatus.STARTED
+        );
+
+        delivery.setStartedAt(
+                LocalDateTime.now()
+        );
+
+        return deliveryRepository.save(
+                delivery
+        );
+    }
+
+    public Delivery markOutForDelivery(
+            UUID deliveryId
+    ) {
+
+        Delivery delivery =
+                getDeliveryById(deliveryId);
+
+        delivery.setOutForDeliveryAt(
+                LocalDateTime.now()
+        );
+
+        return deliveryRepository.save(
+                delivery
+        );
+    }
+
+    public Delivery completeDelivery(
+        UUID deliveryId
+) {
+
+    Delivery delivery =
+            getDeliveryById(deliveryId);
+
+    delivery.setStatus(
+            DeliveryStatus.COMPLETED
+    );
+
+    delivery.setCompletedAt(
+            LocalDateTime.now()
+    );
+
+    Order order =
+            delivery.getOrder();
+
+    order.setStatus(
+            OrderStatus.DELIVERED
+    );
+
+    orderRepository.save(
+            order
+    );
+
+    return deliveryRepository.save(
+            delivery
+    );
+}
+
+    public Delivery failDelivery(
+            UUID deliveryId,
+            String reason
+    ) {
+
+        Delivery delivery =
+                getDeliveryById(deliveryId);
+
+        delivery.setStatus(
+                DeliveryStatus.FAILED
+        );
+
+        delivery.setFailureReason(
+                reason
+        );
+
+        delivery.setDeliveryAttempts(
+                delivery.getDeliveryAttempts() + 1
+        );
+
+        return deliveryRepository.save(
+                delivery
+        );
+    }
+
+    public Delivery updateDriverLocation(
+            UUID deliveryId,
+            Double latitude,
+            Double longitude
+    ) {
+
+        Delivery delivery =
+                getDeliveryById(deliveryId);
+
+        delivery.setCurrentLatitude(
+                latitude
+        );
+
+        delivery.setCurrentLongitude(
+                longitude
+        );
+
+        return deliveryRepository.save(
+                delivery
+        );
+    }
+
+    public Delivery getDeliveryById(
+            UUID id
+    ) {
+
+        return deliveryRepository.findById(id)
+                .orElseThrow(() ->
+                        new NotFoundException(
+                                "Delivery not found"
+                        ));
+    }
+
+    public List<Delivery> getAllDeliveries() {
+
+        return deliveryRepository.findAll();
+    }
+
+    public List<Delivery> getDeliveriesByStatus(
+            DeliveryStatus status
+    ) {
+
+        return deliveryRepository.findByStatus(
+                status
+        );
+    }
+}
