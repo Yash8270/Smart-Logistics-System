@@ -15,4 +15,6 @@ public interface DeliveryRepository extends JpaRepository<Delivery, UUID> {
     long countByStatus(DeliveryStatus status);
 
     List<Delivery> findByStatus(DeliveryStatus status);
+    
+    List<Delivery> findByStatusOrderByCreatedAtAsc(DeliveryStatus status);
 }

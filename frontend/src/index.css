@@ -27,5 +27,12 @@
 @layer base {
   body {
     @apply bg-slate-50 text-slate-800 antialiased;
+    /* Sleek stealth arrow cursor */
+    cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><path d="M2 2 L22 9 L12 12 L9 22 Z" fill="%230f172a" stroke="%23ffffff" stroke-width="1.5" stroke-linejoin="round"/></svg>') 2 2, auto;
+  }
+
+  /* Globally enforce sleek interactive pointer for all clickable elements */
+  a, button, [role="button"], select, input[type="submit"], input[type="button"], label, .cursor-pointer {
+    cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><path d="M2 2 L22 9 L12 12 L9 22 Z" fill="%2314b8a6" stroke="%23ffffff" stroke-width="1.5" stroke-linejoin="round"/></svg>') 2 2, pointer !important;
   }
 }

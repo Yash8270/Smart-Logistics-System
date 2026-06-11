@@ -20,7 +20,7 @@ public class AuthController {
             @RequestBody SignupRequest request
     ) {
 
-        String response = authService.register(request);
+        java.util.Map<String, String> response = authService.register(request);
 
         return ResponseEntity.ok(response);
     }
@@ -30,8 +30,41 @@ public class AuthController {
             @RequestBody LoginRequest request
     ) {
 
-        String token = authService.login(request);
+        java.util.Map<String, String> response = authService.login(request);
 
-        return ResponseEntity.ok(token);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/google")
+    public ResponseEntity<?> googleLogin(
+            @RequestBody com.logistics.dto.GoogleAuthRequest request
+    ) {
+        try {
+            java.util.Map<String, String> response = authService.googleLogin(request);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<?> forgotPassword(@RequestBody com.logistics.dto.ForgotPasswordRequest request) {
+        try {
+            authService.forgotPassword(request);
+            return ResponseEntity.ok(java.util.Map.of("message", "If an account with that email exists, a reset link has been sent."));
+        } catch (Exception e) {
+            // We can return ok even on fail to prevent email enumeration, but we return bad request for validation 
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<?> resetPassword(@RequestBody com.logistics.dto.ResetPasswordRequest request) {
+        try {
+            authService.resetPassword(request);
+            return ResponseEntity.ok(java.util.Map.of("message", "Password successfully reset."));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
+        }
     }
 }

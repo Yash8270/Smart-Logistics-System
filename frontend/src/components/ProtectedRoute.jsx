@@ -1,9 +1,9 @@
 import { useContext } from "react";
 import { Navigate, Outlet } from "react-router-dom";
-import AppContext from "../context/AppContext";
+import AuthContext from "../context/AuthContext";
 
 const ProtectedRoute = ({ allowedRoles }) => {
-  const { authdata, authLoading } = useContext(AppContext);
+  const { authdata, authLoading } = useContext(AuthContext);
 
   if (authLoading) {
     return (
@@ -18,7 +18,10 @@ const ProtectedRoute = ({ allowedRoles }) => {
   }
 
   if (allowedRoles && !allowedRoles.includes(authdata?.role)) {
-    return <Navigate to="/dashboard" replace />;
+    // Redirect based on role
+    if (authdata?.role === 'CUSTOMER') return <Navigate to="/customer/dashboard" replace />;
+    if (authdata?.role === 'DRIVER') return <Navigate to="/driver/dashboard" replace />;
+    return <Navigate to="/admin" replace />;
   }
 
   return <Outlet />;

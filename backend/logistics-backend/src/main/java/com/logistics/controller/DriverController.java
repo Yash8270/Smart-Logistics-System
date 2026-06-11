@@ -27,6 +27,14 @@ public class DriverController {
         return driverService.createDriver(request);
     }
 
+    @PutMapping("/{id}")
+    public Driver updateDriver(
+            @PathVariable UUID id,
+            @RequestBody DriverRequest request
+    ) {
+        return driverService.updateDriver(id, request);
+    }
+
     @GetMapping
     public List<Driver> getAllDrivers() {
 

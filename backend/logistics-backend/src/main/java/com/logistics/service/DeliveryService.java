@@ -31,6 +31,9 @@ public class DeliveryService {
     @Autowired
     private RouteOptimizer routeOptimizer;
 
+    @Autowired
+    private InventoryReservationService inventoryReservationService;
+
     public Delivery createDelivery(
             UUID orderId
     ) {
@@ -146,6 +149,14 @@ public class DeliveryService {
             OrderStatus.DELIVERED
     );
 
+    for (com.logistics.entity.OrderItem item : order.getOrderItems()) {
+        inventoryReservationService.confirmInventoryUsage(
+                delivery.getWarehouse(),
+                item.getProduct(),
+                item.getQuantity()
+        );
+    }
+
     orderRepository.save(
             order
     );
@@ -174,6 +185,15 @@ public class DeliveryService {
         delivery.setDeliveryAttempts(
                 delivery.getDeliveryAttempts() + 1
         );
+
+        Order order = delivery.getOrder();
+        for (com.logistics.entity.OrderItem item : order.getOrderItems()) {
+            inventoryReservationService.releaseReservation(
+                    delivery.getWarehouse(),
+                    item.getProduct(),
+                    item.getQuantity()
+            );
+        }
 
         return deliveryRepository.save(
                 delivery
@@ -225,5 +245,9 @@ public class DeliveryService {
         return deliveryRepository.findByStatus(
                 status
         );
+    }
+
+    public List<Delivery> getDeliveriesByDriver(Driver driver) {
+        return deliveryRepository.findByDriver(driver);
     }
 }

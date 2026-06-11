@@ -18,6 +18,9 @@ public class OrderController {
     @Autowired
     private OrderService orderService;
 
+    @Autowired
+    private com.logistics.repository.UserRepository userRepository;
+
     @PostMapping
     public Order createOrder(
             @RequestBody OrderRequest request
@@ -42,5 +45,12 @@ public class OrderController {
             @PathVariable OrderStatus status
     ) {
         return orderService.getOrdersByStatus(status);
+    }
+
+    @GetMapping("/my-orders")
+    public List<Order> getMyOrders(java.security.Principal principal) {
+        com.logistics.entity.User user = userRepository.findByEmail(principal.getName())
+                .orElseThrow(() -> new com.logistics.exception.NotFoundException("User not found"));
+        return orderService.getOrdersByCustomer(user);
     }
 }

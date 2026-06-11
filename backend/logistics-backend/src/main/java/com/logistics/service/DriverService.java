@@ -104,8 +104,32 @@ private UserRepository userRepository;
         return driverRepository.save(driver);
     }
 
-    public void deleteDriver(UUID id) {
+    public Driver updateDriver(UUID id, DriverRequest request) {
+        Driver driver = getDriverById(id);
 
+        if (request.getVehicleNumber() != null) driver.setVehicleNumber(request.getVehicleNumber());
+        if (request.getVehicleType() != null) driver.setVehicleType(request.getVehicleType());
+        if (request.getLicenseNumber() != null) driver.setLicenseNumber(request.getLicenseNumber());
+        if (request.getStatus() != null) driver.setStatus(request.getStatus());
+
+        User user = driver.getUser();
+        if (user != null) {
+            if (request.getFirstName() != null) user.setFirstName(request.getFirstName());
+            if (request.getLastName() != null) user.setLastName(request.getLastName());
+            if (request.getPhoneNumber() != null) user.setPhoneNumber(request.getPhoneNumber());
+            userRepository.save(user);
+        }
+
+        return driverRepository.save(driver);
+    }
+
+    public void deleteDriver(UUID id) {
+        Driver driver = getDriverById(id);
+        User user = driver.getUser();
+        if (user != null) {
+            user.setIsActive(false);
+            userRepository.save(user);
+        }
         driverRepository.deleteById(id);
     }
 }

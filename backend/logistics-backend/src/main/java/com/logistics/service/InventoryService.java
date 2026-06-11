@@ -26,20 +26,18 @@ public class InventoryService {
     private WarehouseRepository warehouseRepository;
 
     public Inventory addInventory(
-            UUID warehouseId,
-            UUID productId,
-            Integer quantity
+            com.logistics.dto.InventoryRequest request
     ) {
 
         Warehouse warehouse =
-                warehouseRepository.findById(warehouseId)
+                warehouseRepository.findById(request.getWarehouseId())
                         .orElseThrow(() ->
                                 new NotFoundException(
                                         "Warehouse not found"
                                 ));
 
         Product product =
-                productRepository.findById(productId)
+                productRepository.findById(request.getProductId())
                         .orElseThrow(() ->
                                 new NotFoundException(
                                         "Product not found"
@@ -50,11 +48,13 @@ public class InventoryService {
 
         inventory.setWarehouse(warehouse);
         inventory.setProduct(product);
-        inventory.setQuantity(quantity);
+        inventory.setQuantity(request.getQuantity() != null ? request.getQuantity() : 0);
+        inventory.setReservedQuantity(request.getReservedQuantity() != null ? request.getReservedQuantity() : 0);
+        inventory.setReorderLevel(request.getReorderLevel() != null ? request.getReorderLevel() : 10);
 
-        return inventoryRepository.save(
-                inventory
-        );
+        Inventory savedInventory = inventoryRepository.save(inventory);
+        updateWarehouseUtilization(warehouse);
+        return savedInventory;
     }
 
     public List<Inventory> getAllInventory() {
@@ -75,23 +75,37 @@ public class InventoryService {
 
     public Inventory updateInventory(
             UUID id,
-            Integer quantity
+            com.logistics.dto.InventoryRequest request
     ) {
 
         Inventory inventory =
                 getInventoryById(id);
 
-        inventory.setQuantity(quantity);
+        if (request.getQuantity() != null) inventory.setQuantity(request.getQuantity());
+        if (request.getReservedQuantity() != null) inventory.setReservedQuantity(request.getReservedQuantity());
+        if (request.getReorderLevel() != null) inventory.setReorderLevel(request.getReorderLevel());
 
-        return inventoryRepository.save(
-                inventory
-        );
+        Inventory savedInventory = inventoryRepository.save(inventory);
+        updateWarehouseUtilization(inventory.getWarehouse());
+        return savedInventory;
     }
 
     public void deleteInventory(
             UUID id
     ) {
-
+        Inventory inventory = getInventoryById(id);
+        Warehouse warehouse = inventory.getWarehouse();
         inventoryRepository.deleteById(id);
+        updateWarehouseUtilization(warehouse);
+    }
+
+    private void updateWarehouseUtilization(Warehouse warehouse) {
+        List<Inventory> inventories = inventoryRepository.findByWarehouse(warehouse);
+        int totalQuantity = inventories.stream()
+                .mapToInt(i -> i.getQuantity() != null ? i.getQuantity() : 0)
+                .sum();
+        int util = warehouse.getCapacity() > 0 ? (totalQuantity * 100) / warehouse.getCapacity() : 0;
+        warehouse.setCurrentUtilization(util);
+        warehouseRepository.save(warehouse);
     }
 }

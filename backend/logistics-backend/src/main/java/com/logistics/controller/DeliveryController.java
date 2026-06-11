@@ -17,6 +17,12 @@ public class DeliveryController {
     @Autowired
     private DeliveryService deliveryService;
 
+    @Autowired
+    private com.logistics.repository.UserRepository userRepository;
+
+    @Autowired
+    private com.logistics.repository.DriverRepository driverRepository;
+
     @PostMapping("/{orderId}")
     public Delivery createDelivery(
             @PathVariable UUID orderId
@@ -93,9 +99,15 @@ public class DeliveryController {
     public List<Delivery> getByStatus(
             @PathVariable DeliveryStatus status
     ) {
+        return deliveryService.getDeliveriesByStatus(status);
+    }
 
-        return deliveryService.getDeliveriesByStatus(
-                status
-        );
+    @GetMapping("/my-deliveries")
+    public List<Delivery> getMyDeliveries(java.security.Principal principal) {
+        com.logistics.entity.User user = userRepository.findByEmail(principal.getName())
+                .orElseThrow(() -> new com.logistics.exception.NotFoundException("User not found"));
+        com.logistics.entity.Driver driver = driverRepository.findByUser(user)
+                .orElseThrow(() -> new com.logistics.exception.NotFoundException("Driver profile not found"));
+        return deliveryService.getDeliveriesByDriver(driver);
     }
 }

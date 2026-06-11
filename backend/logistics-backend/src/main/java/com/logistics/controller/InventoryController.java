@@ -18,15 +18,11 @@ public class InventoryController {
 
     @PostMapping
     public Inventory addInventory(
-            @RequestParam UUID warehouseId,
-            @RequestParam UUID productId,
-            @RequestParam Integer quantity
+            @RequestBody com.logistics.dto.InventoryRequest request
     ) {
 
         return inventoryService.addInventory(
-                warehouseId,
-                productId,
-                quantity
+                request
         );
     }
 
@@ -49,12 +45,12 @@ public class InventoryController {
     @PutMapping("/{id}")
     public Inventory updateInventory(
             @PathVariable UUID id,
-            @RequestParam Integer quantity
+            @RequestBody com.logistics.dto.InventoryRequest request
     ) {
 
         return inventoryService.updateInventory(
                 id,
-                quantity
+                request
         );
     }
 

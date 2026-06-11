@@ -25,6 +25,10 @@ public interface InventoryRepository
             Product product
     );
 
+    List<Inventory> findByWarehouse(
+            Warehouse warehouse
+    );
+
     Optional<Inventory> findByWarehouseAndProduct(
             Warehouse warehouse,
             Product product
