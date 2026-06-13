@@ -29,7 +29,7 @@ public class WarehouseSelectionService {
                     inventory.getProduct().getId()
                             .equals(product.getId())
                             &&
-                    inventory.getQuantity()
+                    inventory.getAvailableQuantity()
                             >= requiredQuantity
             ) {
                 return inventory.getWarehouse();

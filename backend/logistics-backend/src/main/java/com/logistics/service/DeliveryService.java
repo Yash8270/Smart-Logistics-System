@@ -5,8 +5,14 @@ import com.logistics.entity.Driver;
 import com.logistics.entity.Order;
 import com.logistics.enums.DeliveryStatus;
 import com.logistics.enums.OrderStatus;
+import com.logistics.enums.DriverStatus;
 import com.logistics.repository.DeliveryRepository;
 import com.logistics.repository.OrderRepository;
+import com.logistics.repository.DriverRepository;
+import com.logistics.route.RouteOptimizer;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import com.logistics.route.RouteOptimizer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -26,6 +32,9 @@ public class DeliveryService {
     private OrderRepository orderRepository;
 
     @Autowired
+    private DriverRepository driverRepository;
+
+    @Autowired
     private DriverAssignmentService driverAssignmentService;
 
     @Autowired
@@ -43,9 +52,6 @@ public class DeliveryService {
                         new NotFoundException(
                                 "Order not found"
                         ));
-
-        Driver driver =
-                driverAssignmentService.assignDriver();
 
         Double distance =
                 routeOptimizer.getBestRouteDistance(
@@ -68,14 +74,12 @@ public class DeliveryService {
 
         delivery.setOrder(order);
 
-        delivery.setDriver(driver);
-
         delivery.setWarehouse(
                 order.getWarehouse()
         );
 
         delivery.setStatus(
-                DeliveryStatus.ASSIGNED
+                DeliveryStatus.CREATED
         );
 
         delivery.setRouteDistanceKm(
@@ -91,6 +95,7 @@ public class DeliveryService {
         );
     }
 
+    @Transactional
     public Delivery startDelivery(
             UUID deliveryId
     ) {
@@ -105,6 +110,12 @@ public class DeliveryService {
         delivery.setStartedAt(
                 LocalDateTime.now()
         );
+
+        Driver driver = delivery.getDriver();
+        if (driver != null) {
+            driver.setStatus(DriverStatus.DELIVERY_IN_PROGRESS);
+            driverRepository.save(driver);
+        }
 
         return deliveryRepository.save(
                 delivery
@@ -127,6 +138,7 @@ public class DeliveryService {
         );
     }
 
+    @Transactional
     public Delivery completeDelivery(
         UUID deliveryId
 ) {
@@ -161,11 +173,19 @@ public class DeliveryService {
             order
     );
 
+    Driver driver = delivery.getDriver();
+    if (driver != null) {
+        driver.setStatus(DriverStatus.AVAILABLE);
+        driver.setIsAvailable(true);
+        driverRepository.save(driver);
+    }
+
     return deliveryRepository.save(
             delivery
     );
 }
 
+    @Transactional
     public Delivery failDelivery(
             UUID deliveryId,
             String reason
@@ -187,12 +207,22 @@ public class DeliveryService {
         );
 
         Order order = delivery.getOrder();
+        order.setStatus(OrderStatus.CANCELLED);
+        orderRepository.save(order);
+
         for (com.logistics.entity.OrderItem item : order.getOrderItems()) {
             inventoryReservationService.releaseReservation(
                     delivery.getWarehouse(),
                     item.getProduct(),
                     item.getQuantity()
             );
+        }
+
+        Driver driver = delivery.getDriver();
+        if (driver != null) {
+            driver.setStatus(DriverStatus.AVAILABLE);
+            driver.setIsAvailable(true);
+            driverRepository.save(driver);
         }
 
         return deliveryRepository.save(

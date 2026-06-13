@@ -26,6 +26,7 @@ const CustomerProducts = () => {
     addToCart(product, quantityToAdd);
     setSelectedProduct(null);
     setQuantityToAdd(1);
+    navigate('/customer/create-order');
   };
 
   const filteredAndSortedCatalog = customerCatalog

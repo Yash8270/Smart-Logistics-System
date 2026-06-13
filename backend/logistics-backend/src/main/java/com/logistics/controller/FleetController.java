@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -31,6 +32,7 @@ public class FleetController {
     private DriverRepository driverRepository;
 
     @PostMapping("/deploy")
+    @Transactional
     public ResponseEntity<Map<String, Object>> deployFleet() {
         List<Delivery> pendingDeliveries = deliveryRepository.findByStatusOrderByCreatedAtAsc(DeliveryStatus.CREATED);
         List<Driver> availableDrivers = driverRepository.findByStatusAndIsAvailableTrue(DriverStatus.AVAILABLE);

@@ -41,6 +41,9 @@ public class Warehouse {
     @Column(nullable = false)
     private Integer capacity = 0;
 
+    @Column(name = "current_capacity")
+    private Integer currentCapacity = 0;
+
     @Column(name = "current_utilization")
     private Integer currentUtilization = 0;
 
@@ -171,6 +174,14 @@ public class Warehouse {
 
     public void setCapacity(Integer capacity) {
         this.capacity = capacity;
+    }
+
+    public Integer getCurrentCapacity() {
+        return currentCapacity;
+    }
+
+    public void setCurrentCapacity(Integer currentCapacity) {
+        this.currentCapacity = currentCapacity;
     }
 
     public Integer getCurrentUtilization() {

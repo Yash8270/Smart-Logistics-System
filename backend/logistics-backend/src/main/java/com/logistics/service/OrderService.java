@@ -4,8 +4,11 @@ import com.logistics.dto.OrderItemRequest;
 import com.logistics.dto.OrderRequest;
 import com.logistics.entity.*;
 import com.logistics.enums.OrderStatus;
+import com.logistics.enums.DeliveryStatus;
 import com.logistics.kafka.KafkaProducerService;
 import com.logistics.kafka.OrderEvent;
+import com.logistics.repository.*;
+import com.logistics.route.RouteOptimizer;
 import com.logistics.repository.*;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.logistics.exception.NotFoundException;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -34,6 +38,12 @@ public class OrderService {
 
     @Autowired
     private WarehouseSelectionService warehouseSelectionService;
+
+    @Autowired
+    private DeliveryRepository deliveryRepository;
+
+    @Autowired
+    private RouteOptimizer routeOptimizer;
 
     @Autowired
     private InventoryReservationService inventoryReservationService;
@@ -179,15 +189,32 @@ orderItem.setTotalWeight(
         Order savedOrder =
         orderRepository.save(order);
 
-orderItemRepository.saveAll(
-        orderItems
-);
+        orderItemRepository.saveAll(
+                orderItems
+        );
 
-// kafkaProducerService.publishOrderCreated(
-//         savedOrder.getId().toString()
-// );
+        Delivery delivery = new Delivery();
+        delivery.setOrder(savedOrder);
+        delivery.setWarehouse(selectedWarehouse);
+        delivery.setStatus(DeliveryStatus.CREATED);
+        delivery.setCurrentLatitude(selectedWarehouse.getLatitude());
+        delivery.setCurrentLongitude(selectedWarehouse.getLongitude());
 
-return savedOrder;
+        Double distance = routeOptimizer.getBestRouteDistance(
+                selectedWarehouse.getLatitude(),
+                selectedWarehouse.getLongitude(),
+                savedOrder.getDeliveryLatitude(),
+                savedOrder.getDeliveryLongitude()
+        );
+
+        Integer estimatedMinutes = routeOptimizer.estimateTravelTime(distance);
+
+        delivery.setRouteDistanceKm(distance);
+        delivery.setEstimatedTimeMinutes(estimatedMinutes);
+
+        deliveryRepository.save(delivery);
+
+        return savedOrder;
     }
 
     public List<Order> getAllOrders() {

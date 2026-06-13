@@ -23,8 +23,7 @@ public class Delivery {
 
     @ManyToOne
     @JoinColumn(
-            name = "driver_id",
-            nullable = false
+            name = "driver_id"
     )
     private Driver driver;
 

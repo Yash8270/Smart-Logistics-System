@@ -105,6 +105,7 @@ public class InventoryService {
                 .mapToInt(i -> i.getQuantity() != null ? i.getQuantity() : 0)
                 .sum();
         int util = warehouse.getCapacity() > 0 ? (totalQuantity * 100) / warehouse.getCapacity() : 0;
+        warehouse.setCurrentCapacity(totalQuantity);
         warehouse.setCurrentUtilization(util);
         warehouseRepository.save(warehouse);
     }

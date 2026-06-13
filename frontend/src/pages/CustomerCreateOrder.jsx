@@ -127,13 +127,12 @@ const CustomerCreateOrder = () => {
             <form id="checkout-form" onSubmit={handleSubmit} className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2 md:col-span-2">
-                  <label className="text-sm font-bold text-slate-700">Pickup Address</label>
+                  <label className="text-sm font-bold text-slate-700">Pickup Address <span className="text-slate-400 font-normal">(Optional)</span></label>
                   <input 
-                    required
                     type="text" 
                     value={formData.pickupAddress}
                     onChange={e => setFormData({...formData, pickupAddress: e.target.value})}
-                    placeholder="Enter full pickup address" 
+                    placeholder="Leave blank to pickup directly from our warehouse..." 
                     className="w-full px-4 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
                   />
                 </div>

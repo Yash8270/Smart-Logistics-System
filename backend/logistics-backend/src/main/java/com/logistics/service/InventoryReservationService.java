@@ -4,8 +4,11 @@ import com.logistics.entity.Inventory;
 import com.logistics.entity.Product;
 import com.logistics.entity.Warehouse;
 import com.logistics.repository.InventoryRepository;
+import com.logistics.repository.WarehouseRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.List;
 
 @Service
 public class InventoryReservationService {
@@ -13,6 +16,10 @@ public class InventoryReservationService {
     @Autowired
     private InventoryRepository inventoryRepository;
 
+    @Autowired
+    private WarehouseRepository warehouseRepository;
+
+    @Transactional
     public Inventory reserveInventory(
             Warehouse warehouse,
             Product product,
@@ -53,6 +60,7 @@ public class InventoryReservationService {
         );
     }
 
+    @Transactional
     public Inventory releaseReservation(
             Warehouse warehouse,
             Product product,
@@ -83,6 +91,7 @@ public class InventoryReservationService {
         );
     }
 
+    @Transactional
     public Inventory confirmInventoryUsage(
             Warehouse warehouse,
             Product product,
@@ -124,8 +133,23 @@ public class InventoryReservationService {
                         - quantity
         );
 
-        return inventoryRepository.save(
+        Inventory savedInventory = inventoryRepository.save(
                 inventory
         );
+
+        updateWarehouseUtilization(warehouse);
+
+        return savedInventory;
+    }
+
+    private void updateWarehouseUtilization(Warehouse warehouse) {
+        List<Inventory> inventories = inventoryRepository.findByWarehouse(warehouse);
+        int totalQuantity = inventories.stream()
+                .mapToInt(i -> i.getQuantity() != null ? i.getQuantity() : 0)
+                .sum();
+        int util = warehouse.getCapacity() > 0 ? (totalQuantity * 100) / warehouse.getCapacity() : 0;
+        warehouse.setCurrentCapacity(totalQuantity);
+        warehouse.setCurrentUtilization(util);
+        warehouseRepository.save(warehouse);
     }
 }
