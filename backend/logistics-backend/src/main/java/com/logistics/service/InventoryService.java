@@ -9,6 +9,10 @@ import com.logistics.repository.WarehouseRepository;
 import com.logistics.exception.NotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Caching;
+import com.logistics.cache.CacheNames;
 
 import java.util.List;
 import java.util.UUID;
@@ -25,6 +29,10 @@ public class InventoryService {
     @Autowired
     private WarehouseRepository warehouseRepository;
 
+    @Caching(evict = {
+        @CacheEvict(value = CacheNames.INVENTORY_ALL, allEntries = true),
+        @CacheEvict(value = CacheNames.INVENTORY_BY_WAREHOUSE, allEntries = true)
+    })
     public Inventory addInventory(
             com.logistics.dto.InventoryRequest request
     ) {
@@ -57,6 +65,7 @@ public class InventoryService {
         return savedInventory;
     }
 
+    @Cacheable(CacheNames.INVENTORY_ALL)
     public List<Inventory> getAllInventory() {
 
         return inventoryRepository.findAll();
@@ -73,6 +82,10 @@ public class InventoryService {
                         ));
     }
 
+    @Caching(evict = {
+        @CacheEvict(value = CacheNames.INVENTORY_ALL, allEntries = true),
+        @CacheEvict(value = CacheNames.INVENTORY_BY_WAREHOUSE, allEntries = true)
+    })
     public Inventory updateInventory(
             UUID id,
             com.logistics.dto.InventoryRequest request
@@ -90,6 +103,10 @@ public class InventoryService {
         return savedInventory;
     }
 
+    @Caching(evict = {
+        @CacheEvict(value = CacheNames.INVENTORY_ALL, allEntries = true),
+        @CacheEvict(value = CacheNames.INVENTORY_BY_WAREHOUSE, allEntries = true)
+    })
     public void deleteInventory(
             UUID id
     ) {

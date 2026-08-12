@@ -18,8 +18,6 @@ const AdminLayout = () => {
     getDashboardStats, 
     getControlTowerTelemetry,
     getWarehouses,
-    autoSync,
-    setAutoSync,
     refreshDashboardData
   } = useContext(AppContext);
   const { logout_fxn, user } = useContext(AuthContext);
@@ -32,17 +30,7 @@ const AdminLayout = () => {
   const settingsRef = useRef(null);
   const profileRef = useRef(null);
 
-  useEffect(() => {
-    let interval;
-    if (autoSync) {
-      interval = setInterval(() => {
-        refreshDashboardData();
-      }, 30000);
-    }
-    return () => {
-      if (interval) clearInterval(interval);
-    };
-  }, [autoSync, refreshDashboardData]);
+
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -189,23 +177,9 @@ const AdminLayout = () => {
                     <div className="py-2 px-4 border-b border-slate-100">
                       <h4 className="text-sm font-bold text-slate-800">Admin Settings</h4>
                     </div>
-                    <div className="py-2">
-                      <label 
-                        className="flex items-center justify-between px-4 py-2 hover:bg-slate-50 cursor-pointer"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          setAutoSync(!autoSync);
-                        }}
-                      >
-                        <span className="text-sm font-medium text-slate-700">Auto Sync (30s)</span>
-                        <div className={`w-10 h-5 flex items-center rounded-full p-1 transition-colors duration-200 ease-in-out ${autoSync ? 'bg-primary-500' : 'bg-slate-300'}`}>
-                          <div 
-                            className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform duration-200 ease-in-out ${autoSync ? 'translate-x-4' : 'translate-x-0'}`} 
-                          />
-                        </div>
-                      </label>
-                    </div>
+                      <div className="py-2 px-4 hover:bg-slate-50 cursor-pointer">
+                        <span className="text-sm font-medium text-slate-700">Account Preferences</span>
+                      </div>
                   </div>
                 )}
               </div>

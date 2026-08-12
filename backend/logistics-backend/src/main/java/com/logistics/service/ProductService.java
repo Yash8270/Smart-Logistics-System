@@ -5,6 +5,9 @@ import com.logistics.exception.NotFoundException;
 import com.logistics.repository.ProductRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
+import com.logistics.cache.CacheNames;
 
 import java.util.List;
 import java.util.UUID;
@@ -15,6 +18,7 @@ public class ProductService {
     @Autowired
     private ProductRepository productRepository;
 
+    @CacheEvict(value = CacheNames.CUSTOMER_CATALOG, allEntries = true)
     public Product createProduct(
             Product product
     ) {
@@ -22,11 +26,13 @@ public class ProductService {
         return productRepository.save(product);
     }
 
+    @Cacheable(CacheNames.CUSTOMER_CATALOG)
     public List<Product> getAllProducts() {
 
         return productRepository.findAll();
     }
 
+    @Cacheable(CacheNames.CUSTOMER_CATALOG)
     public Product getProductById(
             UUID id
     ) {
@@ -49,6 +55,7 @@ public class ProductService {
                         ));
     }
 
+    @CacheEvict(value = CacheNames.CUSTOMER_CATALOG, allEntries = true)
     public Product updateProduct(
             UUID id,
             Product updatedProduct
@@ -108,6 +115,7 @@ public class ProductService {
         return productRepository.save(product);
     }
 
+    @CacheEvict(value = CacheNames.CUSTOMER_CATALOG, allEntries = true)
     public void deleteProduct(
             UUID id
     ) {

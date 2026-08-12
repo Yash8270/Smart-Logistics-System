@@ -14,12 +14,7 @@ const LandingPage = () => {
                 LogiRoute
               </span>
             </div>
-            <div className="hidden md:flex items-center space-x-8">
-              <a href="#" className="text-slate-600 hover:text-primary-700 text-sm font-medium">Product</a>
-              <a href="#" className="text-slate-600 hover:text-primary-700 text-sm font-medium">Solutions</a>
-              <a href="#" className="text-slate-600 hover:text-primary-700 text-sm font-medium">Pricing</a>
-              <a href="#" className="text-slate-600 hover:text-primary-700 text-sm font-medium">Resources</a>
-            </div>
+
             <div className="flex items-center space-x-4">
               <Link to="/auth/login" className="text-slate-600 font-medium text-sm hover:text-primary-700">
                 Login

@@ -8,10 +8,12 @@ import com.logistics.repository.DriverRepository;
 import com.logistics.repository.OrderRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import com.logistics.cache.CacheNames;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.cache.annotation.Cacheable;
 
 @Service
 public class AnalyticsService {
@@ -25,6 +27,7 @@ public class AnalyticsService {
     @Autowired
     private DriverRepository driverRepository;
 
+    @Cacheable(CacheNames.ANALYTICS_DASHBOARD)
     public Map<String, Object> getDashboardMetrics() {
 
         Map<String, Object> metrics =
@@ -81,6 +84,7 @@ public class AnalyticsService {
     @Autowired
     private com.logistics.repository.WarehouseRepository warehouseRepository;
 
+    @Cacheable(CacheNames.ANALYTICS_TELEMETRY)
     public Map<String, Object> getControlTowerTelemetry() {
         Map<String, Object> telemetry = new HashMap<>();
 

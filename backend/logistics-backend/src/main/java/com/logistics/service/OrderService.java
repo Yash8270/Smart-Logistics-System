@@ -6,7 +6,6 @@ import com.logistics.entity.*;
 import com.logistics.enums.OrderStatus;
 import com.logistics.enums.DeliveryStatus;
 import com.logistics.kafka.KafkaProducerService;
-import com.logistics.kafka.OrderEvent;
 import com.logistics.repository.*;
 import com.logistics.route.RouteOptimizer;
 import com.logistics.repository.*;
@@ -14,6 +13,10 @@ import com.logistics.repository.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Caching;
+import com.logistics.cache.CacheNames;
 import com.logistics.exception.NotFoundException;
 
 import java.time.LocalDateTime;
@@ -52,6 +55,10 @@ public class OrderService {
     private KafkaProducerService kafkaProducerService;
 
     @Transactional
+    @Caching(evict = {
+        @CacheEvict(value = CacheNames.ORDERS_ALL, allEntries = true),
+        @CacheEvict(value = CacheNames.ORDERS_BY_CUSTOMER, allEntries = true)
+    })
     public Order createOrder(OrderRequest request) {
 
         User customer = userRepository.findById(
@@ -214,14 +221,19 @@ orderItem.setTotalWeight(
 
         deliveryRepository.save(delivery);
 
+        kafkaProducerService.publishOrderCreated(savedOrder.getId().toString(), savedOrder.getCustomer().getId().toString());
+        kafkaProducerService.publishDeliveryCreated(delivery.getId().toString(), savedOrder.getId().toString());
+
         return savedOrder;
     }
 
+    @Cacheable(CacheNames.ORDERS_ALL)
     public List<Order> getAllOrders() {
 
         return orderRepository.findAll();
     }
 
+    @Cacheable(value = CacheNames.ORDER_BY_ID, key = "#id")
     public Order getOrderById(
             UUID id
     ) {
@@ -243,6 +255,7 @@ orderItem.setTotalWeight(
         );
     }
 
+    @Cacheable(CacheNames.ORDERS_BY_CUSTOMER)
     public List<Order> getOrdersByCustomer(
             User customer
     ) {

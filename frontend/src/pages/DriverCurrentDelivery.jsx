@@ -1,19 +1,106 @@
-import React, { useContext, useEffect, useState } from 'react';
-import { Navigation, MapPin, Truck, Phone, CheckCircle, AlertTriangle } from 'lucide-react';
+import React, { useContext, useEffect, useState, useRef } from 'react';
+import { Navigation, MapPin, Phone, CheckCircle, AlertTriangle } from 'lucide-react';
+import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import AppContext from '../context/AppContext';
 import EmptyState from '../components/EmptyState';
 import LoadingState from '../components/LoadingState';
 
+// Fix Leaflet default icon paths
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+});
+
+// Custom Icons
+const truckIcon = new L.Icon({
+  iconUrl: 'https://cdn-icons-png.flaticon.com/512/2769/2769339.png', // A free truck icon
+  iconSize: [40, 40],
+  iconAnchor: [20, 20]
+});
+
+const warehouseIcon = new L.Icon({
+  iconUrl: 'https://cdn-icons-png.flaticon.com/512/2821/2821815.png', // A free warehouse icon
+  iconSize: [36, 36],
+  iconAnchor: [18, 36]
+});
+
+const destIcon = new L.Icon({
+  iconUrl: 'https://cdn-icons-png.flaticon.com/512/149/149059.png', // A free pin icon
+  iconSize: [36, 36],
+  iconAnchor: [18, 36]
+});
+
+// Auto-center map component
+const MapUpdater = ({ center }) => {
+  const map = useMap();
+  useEffect(() => {
+    map.setView(center);
+  }, [center, map]);
+  return null;
+};
+
 const DriverCurrentDelivery = () => {
-  const { deliveries, getMyDeliveries, completeDelivery, failDelivery, dataLoading } = useContext(AppContext);
+  const { deliveries, getMyDeliveries, completeDelivery, failDelivery, dataLoading, updateDeliveryLocation } = useContext(AppContext);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [currentLocation, setCurrentLocation] = useState(null);
+  
+  // Track location state for simulator
+  const simProgressRef = useRef(0);
+  const simIntervalRef = useRef(null);
 
   useEffect(() => {
     getMyDeliveries();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const activeDelivery = deliveries?.find(d => d.status === 'IN_TRANSIT');
+  const activeDelivery = deliveries?.find(d => d.status === 'STARTED');
+
+  // GPS Simulator Effect
+  useEffect(() => {
+    if (!activeDelivery) return;
+
+    const startLat = activeDelivery.warehouse?.latitude || 40.7128;
+    const startLng = activeDelivery.warehouse?.longitude || -74.0060;
+    
+    const endLat = activeDelivery.order?.deliveryLatitude || 40.7580;
+    const endLng = activeDelivery.order?.deliveryLongitude || -73.9855;
+
+    // Initialize to warehouse if not set
+    if (!currentLocation) {
+        setCurrentLocation([startLat, startLng]);
+    }
+
+    // Start simulating movement every 3 seconds
+    if (!simIntervalRef.current) {
+        simIntervalRef.current = setInterval(async () => {
+            simProgressRef.current += 0.05; // move 5% each tick
+            if (simProgressRef.current > 1) {
+                simProgressRef.current = 1;
+                clearInterval(simIntervalRef.current);
+            }
+
+            const currentLat = startLat + (endLat - startLat) * simProgressRef.current;
+            const currentLng = startLng + (endLng - startLng) * simProgressRef.current;
+            
+            setCurrentLocation([currentLat, currentLng]);
+
+            // Push to backend
+            await updateDeliveryLocation(activeDelivery.id, currentLat, currentLng);
+
+        }, 3000);
+    }
+
+    return () => {
+        if (simIntervalRef.current) {
+            clearInterval(simIntervalRef.current);
+            simIntervalRef.current = null;
+        }
+    };
+  }, [activeDelivery]);
 
   if (dataLoading && !deliveries) return <LoadingState message="Checking active routes..." />;
 
@@ -24,34 +111,58 @@ const DriverCurrentDelivery = () => {
           icon={Navigation}
           title="No Active Navigation" 
           description="You don't have any deliveries currently in transit. Please start a delivery from your Assigned Deliveries list."
-          action={
-            <button className="mt-4 px-6 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-md text-sm font-semibold transition-colors">
-              Go to Assigned Deliveries
-            </button>
-          }
         />
       </div>
     );
   }
 
+  const startLat = activeDelivery.warehouse?.latitude || 40.7128;
+  const startLng = activeDelivery.warehouse?.longitude || -74.0060;
+  const endLat = activeDelivery.order?.deliveryLatitude || 40.7580;
+  const endLng = activeDelivery.order?.deliveryLongitude || -73.9855;
+
+  const mapCenter = currentLocation || [startLat, startLng];
+  const polylinePositions = [
+      [startLat, startLng],
+      [endLat, endLng]
+  ];
+
   return (
     <div className="flex-1 w-full flex flex-col h-full overflow-hidden bg-slate-50 relative">
-      {/* Mock Map Area */}
-      <div className="absolute inset-0 bg-slate-200 z-0">
-         <div className="w-full h-full opacity-30" style={{ backgroundImage: 'linear-gradient(#94a3b8 1px, transparent 1px), linear-gradient(90deg, #94a3b8 1px, transparent 1px)', backgroundSize: '40px 40px' }}></div>
-         
-         <div className="absolute top-1/2 left-1/2 w-64 h-64 border-[16px] border-primary-200 rounded-full -translate-x-1/2 -translate-y-1/2 border-dashed animate-[spin_60s_linear_infinite]"></div>
-         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center text-primary-700">
-            <div className="w-8 h-8 bg-white rounded-full flex items-center justify-center shadow-lg mb-2 relative">
-               <div className="absolute inset-0 bg-primary-400 rounded-full animate-ping opacity-50"></div>
-               <Navigation className="w-5 h-5" />
-            </div>
-         </div>
+      {/* Live Map Area */}
+      <div className="absolute inset-0 z-0 pb-48">
+         <MapContainer center={mapCenter} zoom={13} style={{ height: '100vh', width: '100%' }}>
+            <TileLayer
+                url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+            />
+            <MapUpdater center={mapCenter} />
+            
+            {/* Warehouse Marker */}
+            <Marker position={[startLat, startLng]} icon={warehouseIcon}>
+                <Popup>Pickup: {activeDelivery.warehouse?.name}</Popup>
+            </Marker>
+
+            {/* Destination Marker */}
+            <Marker position={[endLat, endLng]} icon={destIcon}>
+                <Popup>Dropoff: {activeDelivery.order?.deliveryAddress}</Popup>
+            </Marker>
+
+            {/* Route Line */}
+            <Polyline positions={polylinePositions} color="#0ea5e9" weight={5} dashArray="10, 10" />
+
+            {/* Moving Truck Marker */}
+            {currentLocation && (
+                <Marker position={currentLocation} icon={truckIcon}>
+                    <Popup>Your Current Location</Popup>
+                </Marker>
+            )}
+         </MapContainer>
       </div>
 
       {/* Top Bar HUD */}
       <div className="absolute top-6 left-6 right-6 flex justify-between items-start z-10 pointer-events-none">
-         <div className="bg-white/90 backdrop-blur-md border border-slate-200 rounded-xl p-4 shadow-lg flex items-center space-x-4 pointer-events-auto">
+         <div className="bg-white/95 backdrop-blur-md border border-slate-200 rounded-xl p-4 shadow-lg flex items-center space-x-4 pointer-events-auto">
             <div className="bg-primary-100 p-3 rounded-full text-primary-600">
                <MapPin className="w-6 h-6" />
             </div>
@@ -64,12 +175,12 @@ const DriverCurrentDelivery = () => {
 
          <div className="bg-slate-900/90 backdrop-blur-md border border-slate-700 rounded-xl px-6 py-3 shadow-lg pointer-events-auto flex items-center">
              <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse mr-3"></div>
-             <span className="text-white font-bold tracking-widest text-sm uppercase">GPS ACTIVE</span>
+             <span className="text-white font-bold tracking-widest text-sm uppercase">LIVE GPS</span>
          </div>
       </div>
 
       {/* Bottom Control Sheet */}
-      <div className="absolute bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-[0_-10px_40px_rgba(0,0,0,0.1)] rounded-t-3xl z-20 transition-transform">
+      <div className="absolute bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-[0_-10px_40px_rgba(0,0,0,0.1)] rounded-t-3xl z-20">
          <div className="w-12 h-1.5 bg-slate-200 rounded-full mx-auto my-3"></div>
          <div className="px-6 pb-8 pt-2">
             <div className="flex justify-between items-center mb-6 border-b border-slate-100 pb-4">

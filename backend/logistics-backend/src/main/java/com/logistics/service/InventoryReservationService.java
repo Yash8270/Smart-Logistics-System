@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
+import com.logistics.kafka.KafkaProducerService;
 
 @Service
 public class InventoryReservationService {
@@ -18,6 +19,9 @@ public class InventoryReservationService {
 
     @Autowired
     private WarehouseRepository warehouseRepository;
+
+    @Autowired
+    private KafkaProducerService kafkaProducerService;
 
     @Transactional
     public Inventory reserveInventory(
@@ -55,9 +59,11 @@ public class InventoryReservationService {
                         + requestedQuantity
         );
 
-        return inventoryRepository.save(
+        Inventory savedInventory = inventoryRepository.save(
                 inventory
         );
+        kafkaProducerService.publishInventoryUpdated(warehouse.getId().toString(), product.getId().toString(), savedInventory.getQuantity());
+        return savedInventory;
     }
 
     @Transactional
@@ -86,9 +92,11 @@ public class InventoryReservationService {
                 Math.max(newReservedQuantity, 0)
         );
 
-        return inventoryRepository.save(
+        Inventory savedInventory = inventoryRepository.save(
                 inventory
         );
+        kafkaProducerService.publishInventoryUpdated(warehouse.getId().toString(), product.getId().toString(), savedInventory.getQuantity());
+        return savedInventory;
     }
 
     @Transactional
@@ -138,7 +146,7 @@ public class InventoryReservationService {
         );
 
         updateWarehouseUtilization(warehouse);
-
+        kafkaProducerService.publishInventoryUpdated(warehouse.getId().toString(), product.getId().toString(), savedInventory.getQuantity());
         return savedInventory;
     }
 
@@ -150,6 +158,7 @@ public class InventoryReservationService {
         int util = warehouse.getCapacity() > 0 ? (totalQuantity * 100) / warehouse.getCapacity() : 0;
         warehouse.setCurrentCapacity(totalQuantity);
         warehouse.setCurrentUtilization(util);
-        warehouseRepository.save(warehouse);
+        Warehouse savedWarehouse = warehouseRepository.save(warehouse);
+        kafkaProducerService.publishWarehouseUpdated(savedWarehouse.getId().toString(), util);
     }
 }

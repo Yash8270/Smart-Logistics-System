@@ -20,7 +20,11 @@
     "react-dom": "^19.2.6",
     "react-hot-toast": "^2.4.1",
     "react-router-dom": "^7.17.0",
-    "tailwindcss": "^4.3.0"
+    "sockjs-client": "^1.6.1",
+    "@stomp/stompjs": "^7.0.0",
+    "tailwindcss": "^4.3.0",
+    "leaflet": "^1.9.4",
+    "react-leaflet": "^4.2.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

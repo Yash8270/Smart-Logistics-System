@@ -13,11 +13,13 @@ import com.logistics.route.RouteOptimizer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Caching;
+import com.logistics.cache.CacheNames;
 import com.logistics.route.RouteOptimizer;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 import com.logistics.exception.NotFoundException;
-
+import com.logistics.kafka.KafkaProducerService;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -43,6 +45,14 @@ public class DeliveryService {
     @Autowired
     private InventoryReservationService inventoryReservationService;
 
+    @Autowired
+    private KafkaProducerService kafkaProducerService;
+
+    @Caching(evict = {
+        @CacheEvict(value = CacheNames.DELIVERIES_ALL, allEntries = true),
+        @CacheEvict(value = CacheNames.DELIVERIES_BY_DRIVER, allEntries = true),
+        @CacheEvict(value = CacheNames.DELIVERIES_BY_STATUS, allEntries = true)
+    })
     public Delivery createDelivery(
             UUID orderId
     ) {
@@ -96,6 +106,12 @@ public class DeliveryService {
     }
 
     @Transactional
+    @Caching(evict = {
+        @CacheEvict(value = CacheNames.DELIVERIES_ALL, allEntries = true),
+        @CacheEvict(value = CacheNames.DELIVERIES_BY_DRIVER, allEntries = true),
+        @CacheEvict(value = CacheNames.DELIVERIES_BY_STATUS, allEntries = true),
+        @CacheEvict(value = CacheNames.DELIVERY_BY_ID, key = "#deliveryId")
+    })
     public Delivery startDelivery(
             UUID deliveryId
     ) {
@@ -117,11 +133,17 @@ public class DeliveryService {
             driverRepository.save(driver);
         }
 
-        return deliveryRepository.save(
-                delivery
-        );
+        Delivery savedDelivery = deliveryRepository.save(delivery);
+        kafkaProducerService.publishDeliveryStarted(savedDelivery.getId().toString(), driver != null ? driver.getId().toString() : "UNASSIGNED");
+        return savedDelivery;
     }
 
+    @Caching(evict = {
+        @CacheEvict(value = CacheNames.DELIVERIES_ALL, allEntries = true),
+        @CacheEvict(value = CacheNames.DELIVERIES_BY_DRIVER, allEntries = true),
+        @CacheEvict(value = CacheNames.DELIVERIES_BY_STATUS, allEntries = true),
+        @CacheEvict(value = CacheNames.DELIVERY_BY_ID, key = "#deliveryId")
+    })
     public Delivery markOutForDelivery(
             UUID deliveryId
     ) {
@@ -139,6 +161,12 @@ public class DeliveryService {
     }
 
     @Transactional
+    @Caching(evict = {
+        @CacheEvict(value = CacheNames.DELIVERIES_ALL, allEntries = true),
+        @CacheEvict(value = CacheNames.DELIVERIES_BY_DRIVER, allEntries = true),
+        @CacheEvict(value = CacheNames.DELIVERIES_BY_STATUS, allEntries = true),
+        @CacheEvict(value = CacheNames.DELIVERY_BY_ID, key = "#deliveryId")
+    })
     public Delivery completeDelivery(
         UUID deliveryId
 ) {
@@ -180,12 +208,18 @@ public class DeliveryService {
         driverRepository.save(driver);
     }
 
-    return deliveryRepository.save(
-            delivery
-    );
+    Delivery savedDelivery = deliveryRepository.save(delivery);
+    kafkaProducerService.publishDeliveryCompleted(savedDelivery.getId().toString(), driver != null ? driver.getId().toString() : "UNASSIGNED");
+    return savedDelivery;
 }
 
     @Transactional
+    @Caching(evict = {
+        @CacheEvict(value = CacheNames.DELIVERIES_ALL, allEntries = true),
+        @CacheEvict(value = CacheNames.DELIVERIES_BY_DRIVER, allEntries = true),
+        @CacheEvict(value = CacheNames.DELIVERIES_BY_STATUS, allEntries = true),
+        @CacheEvict(value = CacheNames.DELIVERY_BY_ID, key = "#deliveryId")
+    })
     public Delivery failDelivery(
             UUID deliveryId,
             String reason
@@ -225,11 +259,17 @@ public class DeliveryService {
             driverRepository.save(driver);
         }
 
-        return deliveryRepository.save(
-                delivery
-        );
+        Delivery savedDelivery = deliveryRepository.save(delivery);
+        kafkaProducerService.publishDeliveryFailed(savedDelivery.getId().toString(), driver != null ? driver.getId().toString() : "UNASSIGNED");
+        return savedDelivery;
     }
 
+    @Caching(evict = {
+        @CacheEvict(value = CacheNames.DELIVERIES_ALL, allEntries = true),
+        @CacheEvict(value = CacheNames.DELIVERIES_BY_DRIVER, allEntries = true),
+        @CacheEvict(value = CacheNames.DELIVERIES_BY_STATUS, allEntries = true),
+        @CacheEvict(value = CacheNames.DELIVERY_BY_ID, key = "#deliveryId")
+    })
     public Delivery updateDriverLocation(
             UUID deliveryId,
             Double latitude,
@@ -247,11 +287,12 @@ public class DeliveryService {
                 longitude
         );
 
-        return deliveryRepository.save(
-                delivery
-        );
+        Delivery savedDelivery = deliveryRepository.save(delivery);
+        kafkaProducerService.publishDeliveryLocationUpdated(savedDelivery.getId().toString(), latitude, longitude);
+        return savedDelivery;
     }
 
+    @Cacheable(value = CacheNames.DELIVERY_BY_ID, key = "#id")
     public Delivery getDeliveryById(
             UUID id
     ) {
@@ -263,11 +304,13 @@ public class DeliveryService {
                         ));
     }
 
+    @Cacheable(CacheNames.DELIVERIES_ALL)
     public List<Delivery> getAllDeliveries() {
 
         return deliveryRepository.findAll();
     }
 
+    @Cacheable(CacheNames.DELIVERIES_BY_STATUS)
     public List<Delivery> getDeliveriesByStatus(
             DeliveryStatus status
     ) {
@@ -277,6 +320,7 @@ public class DeliveryService {
         );
     }
 
+    @Cacheable(CacheNames.DELIVERIES_BY_DRIVER)
     public List<Delivery> getDeliveriesByDriver(Driver driver) {
         return deliveryRepository.findByDriver(driver);
     }

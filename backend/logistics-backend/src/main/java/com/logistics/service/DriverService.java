@@ -9,6 +9,10 @@ import com.logistics.exception.NotFoundException;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Caching;
+import com.logistics.cache.CacheNames;
 
 import java.util.List;
 import java.util.UUID;
@@ -23,6 +27,7 @@ private UserRepository userRepository;
     @Autowired
     private DriverRepository driverRepository;
 
+   @CacheEvict(value = CacheNames.DRIVERS_ALL, allEntries = true)
    public Driver createDriver(
         DriverRequest request
 )
@@ -59,11 +64,13 @@ private UserRepository userRepository;
     );
 }
 
+    @Cacheable(CacheNames.DRIVERS_ALL)
     public List<Driver> getAllDrivers() {
 
         return driverRepository.findAll();
     }
 
+    @Cacheable(value = CacheNames.DRIVER_BY_ID, key = "#id")
     public Driver getDriverById(UUID id) {
 
         return driverRepository.findById(id)
@@ -71,6 +78,7 @@ private UserRepository userRepository;
                         new NotFoundException("Driver not found"));
     }
 
+    @Cacheable(CacheNames.DRIVERS_ALL)
     public List<Driver> getAvailableDrivers() {
 
         return driverRepository.findByStatus(
@@ -78,6 +86,10 @@ private UserRepository userRepository;
         );
     }
 
+    @Caching(evict = {
+        @CacheEvict(value = CacheNames.DRIVERS_ALL, allEntries = true),
+        @CacheEvict(value = CacheNames.DRIVER_BY_ID, key = "#id")
+    })
     public Driver updateDriverLocation(
             UUID id,
             Double latitude,
@@ -92,6 +104,10 @@ private UserRepository userRepository;
         return driverRepository.save(driver);
     }
 
+    @Caching(evict = {
+        @CacheEvict(value = CacheNames.DRIVERS_ALL, allEntries = true),
+        @CacheEvict(value = CacheNames.DRIVER_BY_ID, key = "#id")
+    })
     public Driver updateDriverStatus(
             UUID id,
             DriverStatus status
@@ -104,6 +120,10 @@ private UserRepository userRepository;
         return driverRepository.save(driver);
     }
 
+    @Caching(evict = {
+        @CacheEvict(value = CacheNames.DRIVERS_ALL, allEntries = true),
+        @CacheEvict(value = CacheNames.DRIVER_BY_ID, key = "#id")
+    })
     public Driver updateDriver(UUID id, DriverRequest request) {
         Driver driver = getDriverById(id);
 
@@ -123,6 +143,10 @@ private UserRepository userRepository;
         return driverRepository.save(driver);
     }
 
+    @Caching(evict = {
+        @CacheEvict(value = CacheNames.DRIVERS_ALL, allEntries = true),
+        @CacheEvict(value = CacheNames.DRIVER_BY_ID, key = "#id")
+    })
     public void deleteDriver(UUID id) {
         Driver driver = getDriverById(id);
         User user = driver.getUser();

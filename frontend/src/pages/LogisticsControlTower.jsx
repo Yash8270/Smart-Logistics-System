@@ -103,13 +103,13 @@ const LogisticsControlTower = () => {
         />
         <DashboardCard 
           title="Avg Speed" 
-          value="Not Available" 
+          value="Data unavailable" 
           icon={Activity} 
           color="slate" 
         />
         <DashboardCard 
           title="Congestion" 
-          value="Not Available" 
+          value="Data unavailable" 
           icon={Map} 
           color="slate" 
         />

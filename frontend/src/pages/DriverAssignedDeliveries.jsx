@@ -15,7 +15,7 @@ const DriverAssignedDeliveries = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const assignedDeliveries = deliveries?.filter(d => !['DELIVERED', 'CANCELLED'].includes(d.status)) || [];
+  const assignedDeliveries = deliveries?.filter(d => !['COMPLETED', 'FAILED'].includes(d.status)) || [];
   
   const filteredDeliveries = assignedDeliveries.filter(d => 
     d.trackingNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -28,20 +28,24 @@ const DriverAssignedDeliveries = () => {
     { header: 'Delivery', render: (row) => row.order?.deliveryAddress || 'N/A' },
     { header: 'Status', render: (row) => <StatusBadge status={row.status} /> },
     { header: 'Actions', render: (row) => (
-      <button 
-        onClick={async () => {
-          try {
-            await startDelivery(row.id);
-            await getMyDeliveries(); // Refresh list after starting
-          } catch (err) {
-            console.error("Failed to start delivery", err);
-            alert("Failed to start delivery.");
-          }
-        }}
-        className="text-white bg-primary-600 hover:bg-primary-700 px-3 py-1 rounded-md text-xs font-semibold shadow-sm transition-colors"
-      >
-        Start Delivery
-      </button>
+      row.status === 'ASSIGNED' ? (
+        <button 
+          onClick={async () => {
+            try {
+              await startDelivery(row.id);
+              await getMyDeliveries(); // Refresh list after starting
+            } catch (err) {
+              console.error("Failed to start delivery", err);
+              alert("Failed to start delivery.");
+            }
+          }}
+          className="text-white bg-primary-600 hover:bg-primary-700 px-3 py-1 rounded-md text-xs font-semibold shadow-sm transition-colors"
+        >
+          Start Delivery
+        </button>
+      ) : (
+        <span className="text-xs font-bold text-slate-500 uppercase">In Progress</span>
+      )
     )}
   ];
 

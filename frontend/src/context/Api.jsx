@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { toast } from 'react-hot-toast';
 import AppContext from './AppContext';
+import { useWebSocket } from './WebSocketContext';
 import api from '../services/api';
 
 const Api = (props) => {
@@ -20,8 +22,54 @@ const Api = (props) => {
   // Loading states
   const [loadingBarProgress, setLoadingBarProgress] = useState(0);
   const [dataLoading, setDataLoading] = useState(false);
-  const [autoSync, setAutoSync] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [liveTrackingEvent, setLiveTrackingEvent] = useState(null);
+
+  const { isConnected, subscribe } = useWebSocket();
+
+  useEffect(() => {
+    if (isConnected) {
+      console.log("WebSocket connected. Setting up subscriptions...");
+      const role = localStorage.getItem('role');
+      
+      const subs = [];
+      
+      if (role === 'ADMIN') {
+        subs.push(subscribe('/topic/deliveries', (msg) => {
+          toast.success(`Delivery Update: ${msg.status}`);
+          getDeliveries();
+          getDashboardStats();
+          getControlTowerTelemetry();
+        }));
+        subs.push(subscribe('/topic/tracking', (msg) => {
+          getDeliveries(); // Optionally update single item instead
+        }));
+        subs.push(subscribe('/topic/notifications', (msg) => {
+          toast(msg.message, { icon: '🔔' });
+        }));
+      } else if (role === 'DRIVER') {
+        subs.push(subscribe('/user/queue/deliveries', (msg) => {
+          toast.success(`Delivery Update: ${msg.status}`);
+          getMyDeliveries();
+          getDriverDashboardStats();
+        }));
+      } else if (role === 'CUSTOMER') {
+        subs.push(subscribe('/user/queue/tracking', (msg) => {
+          if (msg.latitude && msg.longitude) {
+              setLiveTrackingEvent(msg);
+          } else {
+              toast.success(`Your Delivery is now: ${msg.status}`);
+          }
+          getMyOrders();
+          getCustomerDashboardStats();
+        }));
+      }
+
+      return () => {
+        subs.forEach(s => s && s.unsubscribe());
+      };
+    }
+  }, [isConnected]);
 
   // ── Data Fetching Methods ─────────────────────────────────────
   const getProducts = async () => {
@@ -187,6 +235,17 @@ const Api = (props) => {
     try {
       // Expecting a PUT /api/drivers/{id} endpoint
       const data = await api.put(`/api/drivers/${id}`, driverData);
+      setDrivers(drivers.map(d => d.id === id ? data : d));
+      return data;
+    } catch (err) {
+      console.log(err);
+      throw err;
+    }
+  };
+
+  const updateDriverStatus = async (id, status) => {
+    try {
+      const data = await api.put(`/api/drivers/${id}/status?status=${status}`);
       setDrivers(drivers.map(d => d.id === id ? data : d));
       return data;
     } catch (err) {
@@ -453,7 +512,7 @@ const Api = (props) => {
       products, getProducts, createProduct, updateProduct, deleteProduct,
       warehouses, getWarehouses, createWarehouse, updateWarehouse, deleteWarehouse,
       inventory, getInventory, addInventory, updateInventory, deleteInventory,
-      drivers, getDrivers, createDriverProfile, updateDriver, deleteDriver,
+      drivers, getDrivers, createDriverProfile, updateDriver, deleteDriver, updateDriverStatus,
       orders, getOrders, getMyOrders, createOrder,
       deliveries, getDeliveries, getMyDeliveries,
       startDelivery, completeDelivery, failDelivery, updateDeliveryLocation,
@@ -463,10 +522,11 @@ const Api = (props) => {
       loadingBarProgress, setLoadingBarProgress,
       dataLoading,
       refreshDashboardData,
-      autoSync, setAutoSync,
       syncing,
       customerCart, addToCart, removeFromCart, updateCartQuantity, clearCart,
-      customerCatalog, fetchCustomerCatalog
+      customerCatalog, fetchCustomerCatalog,
+      updateDeliveryLocation,
+      liveTrackingEvent
     }}>
       {props.children}
     </AppContext.Provider>
@@ -474,4 +534,3 @@ const Api = (props) => {
 };
 
 export default Api;
-
